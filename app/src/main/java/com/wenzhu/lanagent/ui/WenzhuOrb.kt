@@ -21,6 +21,7 @@ import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.ui.foundation.content.SpatialView
 import com.wenzhu.lanagent.core.Mood
+import com.wenzhu.lanagent.core.OrbPlace
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 
@@ -148,8 +149,11 @@ fun WenzhuOrb() {
                 content.entities.firstOrNull { it.getName() == name }
                     ?.components?.get(TransformComponent::class.java)
 
+            // 捏着球上下拖，整颗球就顺着视线前后走（±10cm）：往前=离你近，往后=推远
+            val z = OrbPlace.near
 
             xf("halo")?.apply {
+                setPosition(Vector3(0f, 0f, z))
                 setScaleVector(Vector3(size * (1f + 0.06f * breath)))
             }
             // 光晕是叠加发光：背景是亮的电脑窗口也压不住它，球永远能看见
@@ -160,6 +164,7 @@ fun WenzhuOrb() {
             )
 
             xf("core")?.apply {
+                setPosition(Vector3(0f, 0f, z))
                 setScaleVector(Vector3(size * (0.97f + 0.03f * breath)))
                 setEulerAngles(EulerAngles(0f, t * 10f, 0f))
             }
@@ -169,6 +174,7 @@ fun WenzhuOrb() {
             )
 
             xf("ring1")?.apply {
+                setPosition(Vector3(0f, 0f, z))
                 setScaleVector(Vector3(size))
                 setEulerAngles(EulerAngles(t * 22f, t * 31f, t * 8f))
             }
@@ -177,6 +183,7 @@ fun WenzhuOrb() {
             )
 
             xf("ring2")?.apply {
+                setPosition(Vector3(0f, 0f, z))
                 setScaleVector(Vector3(size))
                 setEulerAngles(EulerAngles(-t * 14f, -t * 27f, t * 33f))
             }

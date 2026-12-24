@@ -34,6 +34,33 @@ object Panel {
     var open by mutableStateOf(false)
 }
 
+/**
+ * 球离你多远。0 = 待在窗口正中间；正数 = 往你这边挪（近），负数 = 推远。单位：米。
+ * 头显的窗口只有 40cm 深，所以两头各留 2cm 余量，走 ±10cm —— 球贴着窗口前沿也不会被切掉。
+ */
+object OrbPlace {
+    private const val LIMIT = 0.10f
+
+    var near by mutableStateOf(0f)
+        private set
+
+    fun nudge(dx: Float) {
+        near = (near + dx).coerceIn(-LIMIT, LIMIT)
+    }
+
+    fun reset() {
+        near = 0f
+    }
+
+    /** 拖动时给一句人话，知道自己到底挪了多少。 */
+    val text: String
+        get() = when {
+            near > 0.012f -> "近了 ${(near * 100).toInt()} cm"
+            near < -0.012f -> "远了 ${(-near * 100).toInt()} cm"
+            else -> "在中间"
+        }
+}
+
 private const val TAG = "Wenzhu"
 
 object Session {

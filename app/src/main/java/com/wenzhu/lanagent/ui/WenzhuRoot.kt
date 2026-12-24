@@ -1,27 +1,39 @@
 package com.wenzhu.lanagent.ui
 
 import android.util.Log
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pico.spatial.ui.design.Text
 import com.wenzhu.lanagent.Prefs
+import com.wenzhu.lanagent.core.OrbPlace
 import com.wenzhu.lanagent.core.Panel
 import com.wenzhu.lanagent.core.Session
 import kotlinx.coroutines.delay
+import kotlin.math.abs
+
+/** 拖动时每像素挪多少米：density=2 时 1px=0.5mm，拖 20cm 要屏幕上下一个来回。 */
+private const val METERS_PER_PX = 0.0005f
 
 /**
  * 一个窗口里两层：
  *   底层是那颗球（平时只看得见它）；
- *   捏一下球，设置面板从右边滑出来——换大模型、换耳朵。
- * 20 秒没动、或者点面板里的「收起」，面板就收掉，只剩球。
+ *   点一下球：设置面板从右边滑出来，换大模型、换耳朵；
+ *   捏住球上下拖：整颗球顺着视线前后走 —— 往下拖靠近你，往上拖推远，松手就停在那个距离；
+ *   双击球：回到窗口正中间。
  */
 @Composable
 fun WenzhuRoot() {
@@ -38,19 +50,47 @@ fun WenzhuRoot() {
     }
 
     Box(Modifier.fillMaxSize()) {
-        // 球的区域：整块都能点（手指够着它就等于捏了球）
+        // 球的区域：整块都能点、能拖（手够着球就等于捏住了）
         Box(
             Modifier
                 .fillMaxSize()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) {
-                    Panel.open = !Panel.open
-                    Log.i("WenzhuPanel", "tap orb -> open=${Panel.open} ($ip:$port)")
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = {
+                            Panel.open = !Panel.open
+                            Log.i("WenzhuPanel", "tap orb -> open=${Panel.open} ($ip:$port)")
+                        },
+                        onDoubleTap = {
+                            OrbPlace.reset()
+                            Log.i("WenzhuOrbPlace", "双击复位 -> 0cm")
+                        }
+                    )
+                }
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragEnd = { Log.i("WenzhuOrbPlace", "拖完 ${OrbPlace.text}") }
+                    ) { change, drag ->
+                        change.consume()
+                        // 往下拖 = 朝你这边拉（近）；往上拖 = 推远
+                        OrbPlace.nudge(-drag.y * METERS_PER_PX)
+                    }
                 }
         ) {
             WenzhuOrb()
+        }
+
+        // 挪过位置就在底部给一句，省得"到底挪了多少"靠猜
+        if (abs(OrbPlace.near) > 0.012f) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 10.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xF2131D2A))
+                    .padding(horizontal = 16.dp, vertical = 7.dp)
+            ) {
+                Text(OrbPlace.text, color = Color(0xFF9FE0FF), fontSize = 12.sp)
+            }
         }
 
         if (Panel.open) {
@@ -59,10 +99,7 @@ fun WenzhuRoot() {
                     .align(Alignment.CenterEnd)
                     .padding(16.dp)
                     // 面板自己的空白处点一下不要误收（吞掉点击）
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { }
+                    .pointerInput(Unit) { detectTapGestures { } }
             ) {
                 SettingsPanel(ip, port) { Panel.open = false }
             }
