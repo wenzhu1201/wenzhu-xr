@@ -63,7 +63,13 @@ fun WenzhuOrb() {
 
     val t = tick * 0.032f
     val breath = 0.5f + 0.5f * sin(t * 1.7f)
-    val visible = if (online) (awake || hello) else true
+
+    // 亮（大球）：刚打开的前 12 秒、被叫醒、或者大脑断线。
+    // 其余时间不再缩到看不见——退成一颗小一号的球一直待在原地，
+    // 不然「平时只留一颗球、捏它出面板」就没地方捏了（用户会以为球丢了）。
+    val big = if (online) (awake || hello) else true
+    val size = if (big) 1f else 0.42f
+    val dim = if (big) 1f else 0.55f
 
     // 颜色：每种情绪一套，呼吸时明暗跟着走
     val accent = when {
@@ -72,8 +78,7 @@ fun WenzhuOrb() {
         mood == "speak" -> floatArrayOf(0.72f, 0.88f, 1.00f)  // 在说：亮白蓝
         else -> floatArrayOf(0.18f, 0.74f, 1.00f)             // 在听：青
     }
-    val glow = if (!online) 0.35f + 0.15f * breath else 0.45f + 0.55f * breath
-    val scaleMain = if (visible) 0.97f + 0.03f * breath else 0.0001f
+    val glow = (if (!online) 0.35f + 0.15f * breath else 0.45f + 0.55f * breath) * dim
 
     SpatialView(
         modifier = Modifier.fillMaxSize(),
@@ -143,10 +148,9 @@ fun WenzhuOrb() {
                 content.entities.firstOrNull { it.getName() == name }
                     ?.components?.get(TransformComponent::class.java)
 
-            val shrink = !visible
 
             xf("halo")?.apply {
-                setScaleVector(Vector3(if (shrink) 0.0001f else 1f + 0.06f * breath))
+                setScaleVector(Vector3(size * (1f + 0.06f * breath)))
             }
             // 光晕是叠加发光：背景是亮的电脑窗口也压不住它，球永远能看见
             mat("halo")?.setEmissiveColor(
@@ -156,7 +160,7 @@ fun WenzhuOrb() {
             )
 
             xf("core")?.apply {
-                setScaleVector(Vector3(if (shrink) 0.0001f else 0.97f + 0.03f * breath))
+                setScaleVector(Vector3(size * (0.97f + 0.03f * breath)))
                 setEulerAngles(EulerAngles(0f, t * 10f, 0f))
             }
             // 自发光适度抬高：球面还要有明暗过渡才像球，但亮窗口前面也得看得见
@@ -165,7 +169,7 @@ fun WenzhuOrb() {
             )
 
             xf("ring1")?.apply {
-                setScaleVector(Vector3(if (shrink) 0.0001f else 1f))
+                setScaleVector(Vector3(size))
                 setEulerAngles(EulerAngles(t * 22f, t * 31f, t * 8f))
             }
             mat("ring1")?.setEmissiveColor(
@@ -173,7 +177,7 @@ fun WenzhuOrb() {
             )
 
             xf("ring2")?.apply {
-                setScaleVector(Vector3(if (shrink) 0.0001f else 1f))
+                setScaleVector(Vector3(size))
                 setEulerAngles(EulerAngles(-t * 14f, -t * 27f, t * 33f))
             }
             mat("ring2")?.setEmissiveColor(
