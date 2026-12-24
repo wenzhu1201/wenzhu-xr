@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.wenzhu.lanagent.Prefs
+import com.wenzhu.lanagent.core.Panel
 import com.wenzhu.lanagent.core.Session
 import kotlinx.coroutines.delay
 
@@ -27,21 +25,20 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun WenzhuRoot() {
-    var open by remember { mutableStateOf(false) }
     val ctx = Session.app
-    val ip = ctx?.let { Prefs.ip(it) } ?: "192.168.31.160"
-    val port = ctx?.let { Prefs.port(it) } ?: 8770
+    val ip = Session.currentIp.ifEmpty { ctx?.let { Prefs.ip(it) } ?: "192.168.31.160" }
+    val port = Session.currentPort.takeIf { it > 0 } ?: (ctx?.let { Prefs.port(it) } ?: 8770)
 
     // 开了就自己倒计时收起，不用手也行
-    LaunchedEffect(open) {
-        if (open) {
+    LaunchedEffect(Panel.open) {
+        if (Panel.open) {
             delay(20_000)
-            open = false
+            Panel.open = false
         }
     }
 
     Box(Modifier.fillMaxSize()) {
-        // 球的区域：整块都能点（手够着它就等于捏了球）
+        // 球的区域：整块都能点（手指够着它就等于捏了球）
         Box(
             Modifier
                 .fillMaxSize()
@@ -49,14 +46,14 @@ fun WenzhuRoot() {
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) {
-                    open = !open
-                    Log.i("WenzhuPanel", "tap orb -> open=$open ($ip:$port)")
+                    Panel.open = !Panel.open
+                    Log.i("WenzhuPanel", "tap orb -> open=${Panel.open} ($ip:$port)")
                 }
         ) {
             WenzhuOrb()
         }
 
-        if (open) {
+        if (Panel.open) {
             Box(
                 Modifier
                     .align(Alignment.CenterEnd)
@@ -67,7 +64,7 @@ fun WenzhuRoot() {
                         indication = null
                     ) { }
             ) {
-                SettingsPanel(ip, port) { open = false }
+                SettingsPanel(ip, port) { Panel.open = false }
             }
         }
     }

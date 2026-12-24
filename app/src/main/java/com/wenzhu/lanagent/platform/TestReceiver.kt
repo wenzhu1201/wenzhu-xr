@@ -33,6 +33,13 @@ class TestReceiver : BroadcastReceiver() {
                 "Wenzhu",
                 "状态 大脑在线=${Brain.connected} 错误=${Brain.lastError}"
             )
+            "panel" -> {
+                // 调试用：不开手也能把设置面板拨出来看看
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    com.wenzhu.lanagent.core.Panel.open = !com.wenzhu.lanagent.core.Panel.open
+                    Log.i("WenzhuPanel", "调试拨面板 -> open=${com.wenzhu.lanagent.core.Panel.open}")
+                }
+            }
         }
     }
 }

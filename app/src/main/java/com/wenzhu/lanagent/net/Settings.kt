@@ -40,7 +40,7 @@ object Settings {
     }
 
     data class Model(val host: String, val baseUrl: String, val name: String)
-    data class Ear(val backend: String, val model: String, val label: String)
+    data class Ear(val backend: String, val model: String, val label: String, val baseUrl: String = "")
 
     /** 现在在用哪个大模型。 */
     fun currentLlm(ip: String, port: Int): String =
@@ -79,13 +79,17 @@ object Settings {
         val arr = o.optJSONArray("options") ?: return cur to out
         for (i in 0 until arr.length()) {
             val it = arr.optJSONObject(i) ?: continue
-            out.add(Ear(it.optString("backend"), it.optString("model"), it.optString("label")))
+            out.add(Ear(it.optString("backend"), it.optString("model"),
+                it.optString("label"), it.optString("base_url")))
         }
         return cur to out
     }
 
-    fun applyEar(ip: String, port: Int, backend: String, model: String): JSONObject =
-        call(ip, port, "/api/asr", JSONObject().put("backend", backend).put("model", model))
+    fun applyEar(ip: String, port: Int, backend: String, model: String, baseUrl: String = ""): JSONObject {
+        val body = JSONObject().put("backend", backend).put("model", model)
+        if (baseUrl.isNotEmpty()) body.put("base_url", baseUrl)   // 云端要带地址，Key 用电脑端存好的
+        return call(ip, port, "/api/asr", body)
+    }
 
     /** 念白现在是什么状态（只读：音源固定、服务在不在）。 */
     fun voice(ip: String, port: Int): String {

@@ -108,7 +108,11 @@ fun SettingsPanel(ip: String, port: Int, onClose: () -> Unit) {
         Spacer(Modifier.width(1.dp).padding(top = 6.dp))
         Text(
             "念白：$voice（固定，不用在这选）",
-            color = TXT_SUB, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp)
+            color = TXT_SUB, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
+        )
+        Text(
+            "电脑：$ip:$port" + if (loading) "（正在读…）" else "",
+            color = TXT_SUB, fontSize = 11.sp, modifier = Modifier.padding(bottom = 10.dp, top = 2.dp)
         )
 
         Text("大模型 · 现在 $llmCur${if (llmCurHost.isNotEmpty()) "（$llmCurHost）" else ""}",
@@ -188,7 +192,7 @@ fun SettingsPanel(ip: String, port: Int, onClose: () -> Unit) {
                             busy = true
                             scope.launch {
                                 val r = withContext(Dispatchers.IO) {
-                                    Settings.applyEar(ip, port, e.backend, e.model)
+                                    Settings.applyEar(ip, port, e.backend, e.model, e.baseUrl)
                                 }
                                 busy = false
                                 note = if (r.optBoolean("ok")) "耳朵换成 ${e.label}"

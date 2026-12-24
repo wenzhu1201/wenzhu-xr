@@ -39,7 +39,15 @@ class MicService : Service() {
             .setSmallIcon(R.drawable.ic_stat_wenzhu)
             .setOngoing(true)
             .build()
-        startForeground(NOTI_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        try {
+            startForeground(NOTI_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        } catch (e: Exception) {
+            // 没给麦克风权限时系统会直接拒绝（别人的机器第一次装上还没点允许）
+            // 这里绝不能崩：球和设置面板照常能用，等允许了再开耳朵。
+            Log.w("Wenzhu", "前台服务没进成：${e.javaClass.simpleName}")
+            stopSelf()
+            return
+        }
 
         Session.start(applicationContext)         // 连大脑
         Session.startEars(applicationContext)     // 开麦（此时才不会被静音）

@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.wenzhu.lanagent.Prefs
+import com.wenzhu.lanagent.net.Beacon
 import com.wenzhu.lanagent.net.Brain
 import com.wenzhu.lanagent.voice.Kws
 import com.wenzhu.lanagent.voice.Speaker
@@ -28,6 +29,11 @@ object Mood {
     // 截图 / 录屏 / 手部追踪已经整个拿掉了：球只负责听、想、说，不再碰画面
 }
 
+/** 设置面板开没开。放在这里是为了除捏球之外还能被别的地方拨动（调试、以后加语音指令都行）。 */
+object Panel {
+    var open by mutableStateOf(false)
+}
+
 private const val TAG = "Wenzhu"
 
 object Session {
@@ -35,6 +41,12 @@ object Session {
 
     /** 给界面层拿 IP/端口用的（头显上只认这一份配置）。 */
     @Volatile var app: Context? = null
+        private set
+
+    /** 现在到底连的哪台电脑——自动发现的地址也算进来，设置面板要显示同一个。 */
+    @Volatile var currentIp: String = ""
+        private set
+    @Volatile var currentPort: Int = 8770
         private set
 
     @Volatile private var started = false
@@ -94,7 +106,24 @@ object Session {
         }
         Brain.onAudio = { bytes, mime -> Speaker.play(ctx, bytes, mime) }
 
-        Brain.connect(Prefs.ip(ctx), Prefs.port(ctx), Prefs.token(ctx))
+        val ip0 = Prefs.ip(ctx)
+        val port0 = Prefs.port(ctx)
+        currentIp = ip0
+        currentPort = port0
+        Brain.connect(ip0, port0, Prefs.token(ctx))
+
+        // 没填过地址（别人的头显、新装的）就先自己找：电脑端每 3 秒喊一声
+        if (!Prefs.hasIp(ctx)) {
+            Beacon.find { ip, port ->
+                if (ip != currentIp || port != currentPort) {
+                    Log.i(TAG, "自动找到电脑 $ip:$port")
+                    Prefs.save(ctx, ip, port.toString(), Prefs.token(ctx))
+                    currentIp = ip
+                    currentPort = port
+                    Brain.connect(ip, port, Prefs.token(ctx))
+                }
+            }
+        }
 
         // 两分钟没人理就自己睡下（球暗掉），但耳朵继续听着，随时还能再叫醒
         Thread {
