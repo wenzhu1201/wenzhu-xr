@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,12 +44,14 @@ private val TXT_MAIN = Color(0xFFEAF1FA)
 private val TXT_SUB = Color(0xFF93A5BC)
 
 /**
- * 头显里的设置面板：只有两件能换的事——大模型、语音识别（耳朵）。
- * 念白只显示状态（音源固定在你电脑上那段干音，头显不参与选）。
- * 列表全是问大脑要的，所以别人装的是他自己的模型也照常出现。
+ * 头显里的设置面板。窗口只有 400dp 见方，两组长列表一屏放不下（原来「语音识别」那组直接被裁到窗口外面，看着就是"选不了"），
+ * 所以改成两个胶囊页签：点「大模型」看模型，点「语音识别」看耳朵，一组一组来，永远都在眼前。
+ *
+ * 列表全是问大脑要的，别人的电脑上装什么就显示什么；念白只显示状态（音源固定在电脑上）。
  */
 @Composable
 fun SettingsPanel(ip: String, port: Int, onClose: () -> Unit) {
+    var tab by remember { mutableStateOf("llm") }
     var loading by remember { mutableStateOf(true) }
     var note by remember { mutableStateOf("") }
     var llmCur by remember { mutableStateOf("—") }
@@ -58,11 +61,13 @@ fun SettingsPanel(ip: String, port: Int, onClose: () -> Unit) {
     var ears by remember { mutableStateOf(listOf<Settings.Ear>()) }
     var voice by remember { mutableStateOf("—") }
     var busy by remember { mutableStateOf(false) }
+    var lastH by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
 
     fun reload() {
         scope.launch {
             loading = true
+            note = ""
             val got = withContext(Dispatchers.IO) {
                 val cur = Settings.currentLlm(ip, port)
                 val ms = Settings.llmModels(ip, port)
@@ -85,10 +90,18 @@ fun SettingsPanel(ip: String, port: Int, onClose: () -> Unit) {
 
     Column(
         Modifier
-            .width(360.dp)
+            .width(340.dp)
             .clip(RoundedCornerShape(26.dp))
             .background(PANEL_BG)
-            .padding(18.dp)
+            // 记一下面板到底多高：窗口只有 400dp 见方，高出去了就会被裁，看着就像"点不到"
+            .onGloballyPositioned { c ->
+                val h = c.size.height
+                if (h != lastH) {
+                    lastH = h
+                    Log.i("WenzhuPanel", "panel ${c.size.width}x$h px, tab=$tab")
+                }
+            }
+            .padding(16.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("文竹 · 设置", color = TXT_MAIN, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -105,116 +118,113 @@ fun SettingsPanel(ip: String, port: Int, onClose: () -> Unit) {
             ) { Text("收起", color = TXT_MAIN, fontSize = 14.sp) }
         }
 
-        Spacer(Modifier.width(1.dp).padding(top = 6.dp))
         Text(
             "念白：$voice（固定，不用在这选）",
-            color = TXT_SUB, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
+            color = TXT_SUB, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp)
         )
         Text(
             "电脑：$ip:$port" + if (loading) "（正在读…）" else "",
-            color = TXT_SUB, fontSize = 11.sp, modifier = Modifier.padding(bottom = 10.dp, top = 2.dp)
+            color = TXT_SUB, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
         )
 
-        Text("大模型 · 现在 $llmCur${if (llmCurHost.isNotEmpty()) "（$llmCurHost）" else ""}",
-            color = TXT_SUB, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
-
-        if (loading) Text("正在问大脑…", color = TXT_SUB, fontSize = 13.sp)
-
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = 180.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            models.forEach { m ->
-                val on = m.name == llmCur
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (on) ROW_ON else ROW_BG)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            if (busy || on) return@clickable
-                            busy = true
-                            scope.launch {
-                                val r = withContext(Dispatchers.IO) {
-                                    Settings.applyLlm(ip, port, m.baseUrl, m.name)
-                                }
-                                busy = false
-                                note = if (r.optBoolean("ok")) "已切到 ${m.name}，下次说话就用它"
-                                else "没切成：${r.optString("error")}"
-                                if (r.optBoolean("ok")) {
-                                    llmCur = m.name
-                                    llmCurHost = m.host
-                                }
-                            }
-                        }
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                ) {
-                    Text(
-                        "${m.name}　·　${m.host}",
-                        color = TXT_MAIN, fontSize = 14.sp,
-                        fontWeight = if (on) FontWeight.Bold else FontWeight.Normal
-                    )
-                }
-            }
+        // 两个页签：一屏只放一组，缩在窗口里的可能性就没了
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TabChip("大模型", tab == "llm") { tab = "llm" }
+            TabChip("语音识别", tab == "asr") { tab = "asr" }
         }
 
         Text(
-            "语音识别（耳朵）· 现在 $earCur",
-            color = TXT_SUB, fontSize = 13.sp,
-            modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)
+            if (tab == "llm") "现在：$llmCur${if (llmCurHost.isNotEmpty()) "（$llmCurHost）" else ""}"
+            else "现在：$earCur",
+            color = TXT_SUB, fontSize = 12.sp,
+            modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)
         )
 
         Column(
             Modifier
                 .fillMaxWidth()
-                .heightIn(max = 180.dp)
+                .heightIn(max = 168.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            ears.forEach { e ->
-                val on = e.label == earCur
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (on) ROW_ON else ROW_BG)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            if (busy || on) return@clickable
-                            busy = true
-                            scope.launch {
+            if (loading) {
+                Text("正在问大脑…", color = TXT_SUB, fontSize = 13.sp)
+            } else if (tab == "llm" && models.isEmpty()) {
+                Text("这台电脑上没扫到 ollama 模型（先确认电脑端 ollama 在跑）", color = TXT_SUB, fontSize = 12.sp)
+            } else if (tab == "asr" && ears.isEmpty()) {
+                Text("这台电脑上没读到识别档位（先去电脑端「语音识别」页扫一遍）", color = TXT_SUB, fontSize = 12.sp)
+            }
+
+            if (tab == "llm") {
+                models.forEach { m ->
+                    val on = m.name == llmCur
+                    RowItem(
+                        title = m.name,
+                        sub = m.host,
+                        on = on,
+                        busy = busy
+                    ) {
+                        busy = true
+                        note = "正在切…"
+                        scope.launch {
+                            try {
+                                val r = withContext(Dispatchers.IO) {
+                                    Settings.applyLlm(ip, port, m.baseUrl, m.name)
+                                }
+                                if (r.optBoolean("ok")) {
+                                    llmCur = m.name
+                                    llmCurHost = m.host
+                                    note = "已切到 ${m.name}，下次说话就用它"
+                                } else {
+                                    note = "没切成：" + r.optString("error")
+                                }
+                                Log.i("WenzhuPanel", "switch llm ${m.name} -> ${r.optBoolean("ok")} ${r.optString("error")}")
+                            } catch (e: Exception) {
+                                note = "没切成：" + (e.message ?: e.javaClass.simpleName)
+                            } finally {
+                                busy = false          // 不管成没成都要放开，否则后面点哪都没反应
+                            }
+                        }
+                    }
+                }
+            } else {
+                ears.forEach { e ->
+                    val on = e.label == earCur
+                    RowItem(
+                        title = e.label.ifEmpty { "${e.backend} ${e.model}" },
+                        sub = if (e.backend == "cloud") "云端" else "本机",
+                        on = on,
+                        busy = busy
+                    ) {
+                        busy = true
+                        note = "正在换耳朵…"
+                        scope.launch {
+                            try {
                                 val r = withContext(Dispatchers.IO) {
                                     Settings.applyEar(ip, port, e.backend, e.model, e.baseUrl)
                                 }
+                                if (r.optBoolean("ok")) {
+                                    earCur = e.label
+                                    note = "耳朵换成 " + e.label
+                                } else {
+                                    note = "没换成：" + r.optString("error")
+                                }
+                                Log.i("WenzhuPanel", "switch ear ${e.backend}/${e.model} -> ${r.optBoolean("ok")} ${r.optString("error")}")
+                            } catch (ex: Exception) {
+                                note = "没换成：" + (ex.message ?: ex.javaClass.simpleName)
+                            } finally {
                                 busy = false
-                                note = if (r.optBoolean("ok")) "耳朵换成 ${e.label}"
-                                else "没换成：${r.optString("error")}"
-                                if (r.optBoolean("ok")) earCur = e.label
                             }
                         }
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                ) {
-                    Text(
-                        e.label.ifEmpty { "${e.backend} ${e.model}" },
-                        color = TXT_MAIN, fontSize = 13.sp,
-                        fontWeight = if (on) FontWeight.Bold else FontWeight.Normal
-                    )
+                    }
                 }
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                note.ifEmpty { "只做切换；扫模型、填 Key、指定路径在电脑端「文竹 PC」里" },
-                color = TXT_SUB, fontSize = 12.sp, modifier = Modifier.weight(1f)
+                note.ifEmpty { "只做切换；扫模型、填 Key、指路径在电脑端「文竹 PC」" },
+                color = TXT_SUB, fontSize = 11.sp, modifier = Modifier.weight(1f)
             )
             Box(
                 Modifier
@@ -224,8 +234,56 @@ fun SettingsPanel(ip: String, port: Int, onClose: () -> Unit) {
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) { reload() }
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
-            ) { Text("刷新", color = TXT_MAIN, fontSize = 13.sp) }
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
+            ) { Text("刷新", color = TXT_MAIN, fontSize = 12.sp) }
+        }
+    }
+}
+
+/** 页签胶囊：选中的那个是实心蓝，没选的是深色底。 */
+@Composable
+private fun TabChip(label: String, on: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (on) ROW_ON else ROW_BG)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onClick() }
+            .padding(horizontal = 18.dp, vertical = 9.dp)
+    ) {
+        Text(
+            label, color = if (on) Color.White else TXT_MAIN, fontSize = 14.sp,
+            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal
+        )
+    }
+}
+
+/** 一行可点的条目：左边标题（主）+ 小字（副），右边「当前」标记。 */
+@Composable
+private fun RowItem(title: String, sub: String, on: Boolean, busy: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (on) ROW_ON else ROW_BG)
+            // 已经是当前这个就没什么可切的；正在切时先别连着点
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { if (!on && !busy) onClick() }
+            .padding(horizontal = 14.dp, vertical = 9.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title, color = TXT_MAIN, fontSize = 13.sp,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal
+                )
+                if (sub.isNotEmpty()) Text(sub, color = TXT_SUB, fontSize = 10.sp)
+            }
+            if (on) Text("当前", color = Color.White, fontSize = 11.sp)
         }
     }
 }
