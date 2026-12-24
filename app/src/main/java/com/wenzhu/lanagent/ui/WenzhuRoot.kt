@@ -1,5 +1,6 @@
 package com.wenzhu.lanagent.ui
 
+import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -47,7 +48,10 @@ fun WenzhuRoot() {
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
-                ) { open = !open }
+                ) {
+                    open = !open
+                    Log.i("WenzhuPanel", "tap orb -> open=$open ($ip:$port)")
+                }
         ) {
             WenzhuOrb()
         }

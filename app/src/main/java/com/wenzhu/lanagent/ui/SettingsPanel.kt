@@ -1,5 +1,6 @@
 package com.wenzhu.lanagent.ui
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -76,6 +77,7 @@ fun SettingsPanel(ip: String, port: Int, onClose: () -> Unit) {
             ears = got.second.second
             voice = got.third.ifEmpty { "—" }
             loading = false
+            Log.i("WenzhuPanel", "loaded llm=$llmCur(${models.size}) ear=$earCur(${ears.size}) voice=$voice")
         }
     }
 
