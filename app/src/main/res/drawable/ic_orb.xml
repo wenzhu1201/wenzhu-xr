@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 应用图标：和她空间里那颗真球同款——深色玻璃球，两道斜着交叉的光环 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 球体：从左上偏蓝的高光过渡到右下近乎黑，才有圆的感觉 -->
+    <path android:pathData="M54,54m-27,0a27,27 0 1,1 54,0a27,27 0 1,1 -54,0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="33" android:startY="30"
+                android:endX="78" android:endY="82">
+                <item android:offset="0.0" android:color="#FF2A7FD4" />
+                <item android:offset="0.45" android:color="#FF123A6B" />
+                <item android:offset="1.0" android:color="#FF04080F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 边缘的一圈冷光，把球从黑底上"描"出来 -->
+    <path
+        android:pathData="M54,54m-26.6,0a26.6,26.6 0 1,1 53.2,0a26.6,26.6 0 1,1 -53.2,0"
+        android:strokeColor="#6679DCFF"
+        android:strokeWidth="1.4"
+        android:fillColor="#00000000" />
+
+    <!-- 两道环。斜着交叉，是这颗球在空间里的样子 -->
+    <group android:rotation="-22" android:pivotX="54" android:pivotY="54">
+        <path
+            android:pathData="M54,54m-31,0a31,9.5 0 1,1 62,0a31,9.5 0 1,1 -62,0"
+            android:strokeColor="#FF3FCBFF"
+            android:strokeWidth="2.4"
+            android:strokeAlpha="0.9"
+            android:fillColor="#00000000" />
+    </group>
+    <group android:rotation="34" android:pivotX="54" android:pivotY="54">
+        <path
+            android:pathData="M54,54m-28,0a28,8 0 1,1 56,0a28,8 0 1,1 -56,0"
+            android:strokeColor="#FF1C8FDC"
+            android:strokeWidth="2"
+            android:strokeAlpha="0.75"
+            android:fillColor="#00000000" />
+    </group>
+
+    <!-- 高光 -->
+    <path
+        android:pathData="M43,42m-8,0a8,8 0 1,1 16,0a8,8 0 1,1 -16,0"
+        android:fillColor="#33EAFBFF" />
+    <path
+        android:pathData="M41,40m-3.2,0a3.2,3.2 0 1,1 6.4,0a3.2,3.2 0 1,1 -6.4,0"
+        android:fillColor="#66F2FCFF" />
+</vector>

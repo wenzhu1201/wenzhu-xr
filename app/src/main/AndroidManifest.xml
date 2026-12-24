@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- 截图 / 录屏已经整个删掉了，连带那条"每次进 App 都要点一次允许"的录屏授权弹窗也没有了 -->
+
+    <application
+        android:name=".platform.SpatialApplication"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
+        android:theme="@style/Theme.LanAgentTheme"
+        tools:targetApi="31">
+
+        <activity
+            android:name=".platform.LaunchActivity"
+            android:exported="true"
+            android:theme="@style/Theme.LanAgentTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!--
+              体积容器：一个 400mm 见方的透明盒子，里面只有一颗真 3D 的球。
+              materialbackground=0 → 不要磨砂底板，盒子完全看不见；
+              volumebasepanel=1    → 连底部那层底板也不给；
+              captionbar=1         → 标题栏平时藏起来，手凑过去要拖它时才出来。
+            -->
+            <meta-data android:name="pico.spatial.windowcontainer.id" android:value="WenzhuOrb" />
+            <meta-data android:name="pico.spatial.windowcontainer.style" android:value="2" />
+            <meta-data android:name="pico.spatial.windowcontainer.defaultsize" android:value="400x400x400" />
+            <meta-data android:name="pico.spatial.windowcontainer.defaultsize.unit" android:value="dp" />
+            <meta-data android:name="pico.spatial.windowcontainer.worldscaletype" android:value="2" />
+            <meta-data android:name="pico.spatial.windowcontainer.captionbar" android:value="1" />
+            <meta-data android:name="pico.spatial.windowcontainer.materialbackground" android:value="0" />
+            <meta-data android:name="pico.spatial.windowcontainer.volumealignment" android:value="1" />
+            <meta-data android:name="pico.spatial.windowcontainer.volumebasepanel" android:value="1" />
+        </activity>
+
+        <!-- 只是把进程钉在前台，免得球一藏起来麦克风就被系统静音 -->
+        <service
+            android:name=".platform.MicService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- 调试用：模拟器里改大脑地址、看状态 -->
+        <receiver
+            android:name=".platform.TestReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.wenzhu.lanagent.TEST" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
