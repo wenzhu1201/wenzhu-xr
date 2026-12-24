@@ -33,12 +33,17 @@ private const val TAG = "Wenzhu"
 object Session {
     private val main = Handler(Looper.getMainLooper())
 
+    /** 给界面层拿 IP/端口用的（头显上只认这一份配置）。 */
+    @Volatile var app: Context? = null
+        private set
+
     @Volatile private var started = false
     @Volatile private var earsOn = false
 
     fun start(ctx: Context) {
         if (started) return
         started = true
+        app = ctx.applicationContext
 
         Speaker.init(ctx)
         Speaker.onStart = {
