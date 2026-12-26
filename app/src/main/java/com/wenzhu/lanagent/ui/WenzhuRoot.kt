@@ -5,7 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -15,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Text
@@ -24,6 +28,7 @@ import com.wenzhu.lanagent.core.Panel
 import com.wenzhu.lanagent.core.Session
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** 拖动时每像素挪多少米：density=2 时 1px=0.5mm，拖 20cm 要屏幕上下一个来回。 */
 private const val METERS_PER_PX = 0.0005f
@@ -49,7 +54,12 @@ fun WenzhuRoot() {
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // 面板拖动能走多远：窗口只有 400dp，面板本身就 340dp 宽，
+        // 按窗口一半的余量给（超出窗口边界一点点会被裁，但也比挪不动强）
+        val roomX = with(LocalDensity.current) { (maxWidth * 0.18f).toPx() }
+        val roomY = with(LocalDensity.current) { (maxHeight * 0.22f).toPx() }
+
         // 球的区域：整块都能点、能拖（手够着球就等于捏住了）
         Box(
             Modifier
@@ -96,12 +106,15 @@ fun WenzhuRoot() {
         if (Panel.open) {
             Box(
                 Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(16.dp)
+                    .align(Alignment.Center)
+                    // 拖到哪儿就停在哪儿（Panel.dx/dy 记着，收起来再打开还在原处）
+                    .offset { IntOffset(Panel.dx.roundToInt(), Panel.dy.roundToInt()) }
                     // 面板自己的空白处点一下不要误收（吞掉点击）
                     .pointerInput(Unit) { detectTapGestures { } }
             ) {
-                SettingsPanel(ip, port) { Panel.open = false }
+                SettingsPanel(ip, port, onClose = { Panel.open = false }) { d ->
+                    Panel.drag(d.x, d.y, roomX, roomY)
+                }
             }
         }
     }

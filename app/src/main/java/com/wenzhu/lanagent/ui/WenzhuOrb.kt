@@ -22,6 +22,7 @@ import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.ui.foundation.content.SpatialView
 import com.wenzhu.lanagent.core.Mood
 import com.wenzhu.lanagent.core.OrbPlace
+import com.wenzhu.lanagent.core.Panel
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 
@@ -149,12 +150,24 @@ fun WenzhuOrb() {
                 content.entities.firstOrNull { it.getName() == name }
                     ?.components?.get(TransformComponent::class.java)
 
-            // 捏着球上下拖，整颗球就顺着视线前后走（±10cm）：往前=离你近，往后=推远
-            val z = OrbPlace.near
+            // 面板打开时，球站到面板外侧（面板在左就往右站，在右就往左站），
+            // 高度跟着面板走 —— 这样面板和球能同时看见，谁也不压谁。
+            // 换算：窗口 800px 见方 ≈ 0.8m，所以 1px ≈ 0.0005m
+            val open = Panel.open
+            val panelCx = Panel.dx * 0.0005f
+            val panelCy = -Panel.dy * 0.0005f
+            val halfW = 0.152f                      // 面板宽 300dp 的一半
+            val gap = 0.030f                        // 球就贴在面板边上，别隔太远
+            val xRight = panelCx + halfW + gap
+            val xLeft = panelCx - halfW - gap
+            val z = if (open) -0.04f else OrbPlace.near
+            val ox = if (open) (if (xRight + 0.036f <= 0.40f) xRight else xLeft) else 0f
+            val oy = if (open) panelCy else 0f
+            val sz = if (open) size * 0.62f else size
 
             xf("halo")?.apply {
-                setPosition(Vector3(0f, 0f, z))
-                setScaleVector(Vector3(size * (1f + 0.06f * breath)))
+                setPosition(Vector3(ox, oy, z))
+                setScaleVector(Vector3(sz * (1f + 0.06f * breath)))
             }
             // 光晕是叠加发光：背景是亮的电脑窗口也压不住它，球永远能看见
             mat("halo")?.setEmissiveColor(
@@ -164,8 +177,8 @@ fun WenzhuOrb() {
             )
 
             xf("core")?.apply {
-                setPosition(Vector3(0f, 0f, z))
-                setScaleVector(Vector3(size * (0.97f + 0.03f * breath)))
+                setPosition(Vector3(ox, oy, z))
+                setScaleVector(Vector3(sz * (0.97f + 0.03f * breath)))
                 setEulerAngles(EulerAngles(0f, t * 10f, 0f))
             }
             // 自发光适度抬高：球面还要有明暗过渡才像球，但亮窗口前面也得看得见
@@ -174,8 +187,8 @@ fun WenzhuOrb() {
             )
 
             xf("ring1")?.apply {
-                setPosition(Vector3(0f, 0f, z))
-                setScaleVector(Vector3(size))
+                setPosition(Vector3(ox, oy, z))
+                setScaleVector(Vector3(sz))
                 setEulerAngles(EulerAngles(t * 22f, t * 31f, t * 8f))
             }
             mat("ring1")?.setEmissiveColor(
@@ -183,8 +196,8 @@ fun WenzhuOrb() {
             )
 
             xf("ring2")?.apply {
-                setPosition(Vector3(0f, 0f, z))
-                setScaleVector(Vector3(size))
+                setPosition(Vector3(ox, oy, z))
+                setScaleVector(Vector3(sz))
                 setEulerAngles(EulerAngles(-t * 14f, -t * 27f, t * 33f))
             }
             mat("ring2")?.setEmissiveColor(

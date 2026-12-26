@@ -32,6 +32,31 @@ object Mood {
 /** 设置面板开没开。放在这里是为了除捏球之外还能被别的地方拨动（调试、以后加语音指令都行）。 */
 object Panel {
     var open by mutableStateOf(false)
+
+    /**
+     * 面板被拖到哪儿了：相对窗口中心的偏移，单位像素。
+     * 面板一打开默认就贴着窗口右边（靠系统标题栏那几个按钮近一点），拖到哪儿就停在哪儿，收起来也记着。
+     */
+    var dx by mutableStateOf(DEFAULT_DX)
+        private set
+    var dy by mutableStateOf(0f)
+        private set
+
+    /** 默认位置：往右挪 100px（50dp），面板右边就快贴到窗口边框，离最小化/叉子那一排更近。 */
+    private const val DEFAULT_DX = 100f
+    private const val LIMIT_X = 520f
+    private const val LIMIT_Y = 380f
+
+    /** 手柄拖一下：dx/dy 是这次拖的像素，limitX/limitY 是窗口留给面板的余量（别把面板拖出窗口）。 */
+    fun drag(stepX: Float, stepY: Float, limitX: Float = LIMIT_X, limitY: Float = LIMIT_Y) {
+        dx = (dx + stepX).coerceIn(-limitX, limitX)
+        dy = (dy + stepY).coerceIn(-limitY, limitY)
+    }
+
+    fun resetPlace() {
+        dx = DEFAULT_DX
+        dy = 0f
+    }
 }
 
 /**
