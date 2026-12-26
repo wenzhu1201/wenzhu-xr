@@ -2,11 +2,13 @@
 
 > 戴着头显，喊一声「文竹」，它就替你操作电脑。
 
-| 画面里只有一颗球 · 捏住上下拖能调远近 | 捏一下球 · 语音识别 | 捏一下球 · 大模型 |
-|---|---|---|
-| ![xr1](https://github.com/wenzhu1201/wenzhu-xr/releases/download/v1.4/xr1.jpeg) | ![xr2](https://github.com/wenzhu1201/wenzhu-xr/releases/download/v1.4/xr2.jpeg) | ![xr3](https://github.com/wenzhu1201/wenzhu-xr/releases/download/v1.4/xr3.jpeg) |
+![画面里只有一颗球：捏住球上下拖，它就往你跟前或远处走，下方给出「近了 6 cm」这样的距离提示](docs/screenshots/xr1.jpeg)
 
-> 电脑端控制台的截图也在[发布页](https://github.com/wenzhu1201/wenzhu-xr/releases/tag/v1.4)里（pc1~pc3）。本仓库只放工程源码，不放 APK、不放图片文件。
+![手边没手柄也能换设置：捏一下球弹出「文竹·设置」，最上面一行是念白状态（固定用你自己的声音，不用在这选）和已连上的电脑](docs/screenshots/xr2.jpeg)
+
+![「大模型」页：这台电脑上真有什么模型就列什么，点一下立刻切过去，不用重启](docs/screenshots/xr3.jpeg)
+
+电脑端控制台的截图也放在这里（`pc1`~`pc3`：本机/局域网模型、云端接口、语音识别），另有[发布页](https://github.com/wenzhu1201/wenzhu-xr/releases/tag/v1.4)可整套下载。
 
 文竹 XR 是 PICO 头显里的常驻语音助手：画面里只有一颗悬浮的 3D 小球，没有面板、没有按钮、不用戳屏幕。唤醒词是「文竹文竹」，喊完停顿一下，说完的话就自动断句、送到电脑端识别并执行——开程序、截屏、按键、操作另一台电脑，都行。回答用语音回你，可以选择用你自己的音色。
 
