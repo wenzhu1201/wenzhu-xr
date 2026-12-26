@@ -10,9 +10,10 @@ if errorlevel 1 (
   exit /b 1
 )
 if not exist "..\dist" mkdir "..\dist"
-copy /y "app\build\outputs\apk\debug\app-debug.apk" "..\dist\文竹XR-1.5.apk" >nul
+copy /y "app\build\outputs\apk\debug\app-debug.apk" "..\dist\文竹XR.apk" >nul
 echo.
-echo [OK] 产物： dist\文竹XR-1.5.apk
-echo 装到头显： adb install -r "dist\文竹XR-1.5.apk"
+echo [OK] 产物： dist\文竹XR.apk
+echo 装到头显： adb install -r "dist\文竹XR.apk"
 pause
+
 

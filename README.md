@@ -89,8 +89,8 @@
 2. `app/src/main/jniLibs/arm64-v8a/` 里已经放好了唤醒要用的 sherpa-onnx 预编译库（`libonnxruntime.so`、`libsherpa-onnx-c-api.so`、`libsherpa-onnx-cxx-api.so`、`libsherpa-onnx-jni.so`），clone 下来直接能编。
    > 想在模拟器（x86_64）里跑，自己从 sherpa-onnx 官方 release 的 Android 包里补一份 `x86_64/*.so`——这个目录为了控制仓库体积没有进库。
    > PICO Spatial SDK 自己的 `libspatial*.so` 由 gradle 依赖（`com.pico.spatial`）带进来，不用手工拷。
-3. 编译：`build_apk.bat`，产物在 `app/build/outputs/apk/debug/app-debug.apk`
-4. 装到头显：`adb install -r app\build\outputs\apk\debug\app-debug.apk`
+3. 编译：`build_apk.bat`，产物是 `dist\文竹XR.apk`——**文件名固定就是「文竹XR」，不带版本号**，版本号写在 `app/build.gradle.kts` 的 `versionName` 里（当前 1.5 / `versionCode 6`）
+4. 装到头显：`adb install -r dist\文竹XR.apk`
 
 > 本仓库只放**工程源码**和宣传截图，**不放编译好的 APK**；要装到头显就按上面几步自己编一份。
 
